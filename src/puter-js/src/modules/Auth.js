@@ -167,7 +167,7 @@ class Auth {
                 const popup = openAuthPopup(url);
                 if ( !window.crossOriginIsolated ) {
                     // cannot watch in isolated mode
-                    watchPopup();
+                    watchPopup(popup);
                 }
             } else {
                 // No user gesture: a popup opened now would be blocked by the

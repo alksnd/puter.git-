@@ -125,19 +125,30 @@ const postAuthActions = async (action) => {
         let isolated = window.url_query_params.get("cross_origin_isolated") === 'true';
         let session = window.url_query_params.get('signin_session');
         if (isolated) {
-            let data = await window.getUserAppToken(new URL(window.openerOrigin).origin);
-            await fetch(`${window.api_origin}/login/set`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    auth_token: data.token,
-                    session: session,
-                }),
-            })
-            window.close();
-            window.open('', '_self').close();
+            try {
+                const data = await window.getUserAppToken(new URL(window.openerOrigin).origin);
+                const resp = await fetch(`${window.api_origin}/login/set`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        auth_token: data.token,
+                        session: session,
+                    }),
+                });
+                if (!resp.ok) {
+                    throw new Error(`/login/set failed: ${resp.status} ${resp.statusText}`);
+                }
+                window.close();
+                window.open('', '_self').close();
+            } catch (err) {
+                console.error(err);
+                await UIAlert({
+                    message: "Couldn't sign you in. Please try again.",
+                });
+            }
+            return;
         } else {
             try {
                 let data = await window.getUserAppToken(new URL(window.openerOrigin).origin);

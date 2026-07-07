@@ -101,6 +101,10 @@ const RESERVED_USERNAMES = new Set([
 export class AuthController extends PuterController {
     @Post('/login/wait', {
         subdomain: ['api'],
+        rateLimit: [
+            // A client will make a request to this every 10 seconds while waiting for the login to complete, so we allow a higher limit than the main /login endpoint.
+            { scope: 'login-wait', limit: 100, window: 15 * 60_000, key: 'ip' },
+        ],
     })
     async loginWait(req: Request, res: Response) {
         const { session } = req.body;
@@ -123,12 +127,12 @@ export class AuthController extends PuterController {
             setTimeout(resolve, 10000),
         );
         await Promise.race([promise, timeout]);
+        this.clients.event.off(`pubsub.login.${session}`, listener);
         if (!token) {
             throw new HttpError(408, 'Request timeout.', {
                 legacyCode: 'request_timeout',
             });
         }
-        this.clients.event.off(`pubsub.login.${session}`, listener);
 
         res.json({
             auth_token: token,
